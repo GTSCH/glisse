@@ -1,0 +1,5 @@
+# Glisse. Co-créé avec Claude Opus 5.5
+# Fichiers produits à chaque construction
+construction/
+construction.log
+.DS_Store
