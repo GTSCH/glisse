@@ -15,7 +15,7 @@ enum SwipeDirection {
         case .left: return .snap(.left)
         case .right: return .snap(.right)
         case .up: return .snap(.maximize)
-        case .down: return .restoreOrMinimize
+        case .down: return .minimize
         case .upLeft: return .snap(.topLeft)
         case .upRight: return .snap(.topRight)
         case .downLeft: return .snap(.bottomLeft)
@@ -75,6 +75,12 @@ final class GestureEngine {
     private var pinch: PinchTrack?
     private var swallowMomentum = false
 
+    /// Balayage sur le bureau, suivi sans le garder, pour le code secret.
+    private var desktopSwipe: (dx: CGFloat, dy: CGFloat)?
+    private var secret: [SwipeDirection] = []
+    private var secretTime = Date.distantPast
+    private static let konami: [SwipeDirection] = [.up, .up, .down, .down, .left, .right, .left, .right]
+
     /// Distance de déplacement des doigts avant qu'une direction soit retenue.
     private let swipeThreshold: CGFloat = 40
     private let pinchInThreshold: CGFloat = -0.25
@@ -115,6 +121,8 @@ final class GestureEngine {
             if let tap = tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return pass
         }
+        // Pendant la pause, les gestes vont tels quels aux scènes.
+        if Pause.shared.isOpen { return pass }
         if type == .scrollWheel {
             return handleScroll(event) ? nil : pass
         }
@@ -148,10 +156,27 @@ final class GestureEngine {
             if swipe != nil { finishSwipe(apply: false) }
             guard Prefs.swipesEnabled, ns.hasPreciseScrollingDeltas else { return false }
             guard let window = TitleBar.window(at: event.location),
-                  let frame = window.frame else { return false }
+                  let frame = window.frame else {
+                if TitleBar.isOverDesktop(event.location) {
+                    desktopSwipe = (dx: 0, dy: 0)
+                    followDesktop(ns)
+                } else {
+                    desktopSwipe = nil
+                }
+                return false
+            }
+            desktopSwipe = nil
             swipe = SwipeTrack(window: window, frame: frame)
             accumulate(ns)
             return true
+        }
+
+        // Sur le bureau, le geste passe tel quel : Glisse le regarde seulement.
+        if swipe == nil, desktopSwipe != nil, !phase.isEmpty {
+            if phase.contains(.changed) { followDesktop(ns) }
+            if phase.contains(.ended) { finishDesktop() }
+            if phase.contains(.cancelled) { desktopSwipe = nil }
+            return false
         }
 
         guard swipe != nil, !phase.isEmpty else { return false }
@@ -172,10 +197,9 @@ final class GestureEngine {
         return true
     }
 
-    private func accumulate(_ ns: NSEvent) {
-        guard var t = swipe else { return }
-        // Les deltas suivent le contenu. Avec le défilement naturel, le contenu suit
-        // les doigts ; sinon il va à l'opposé. On ramène tout au mouvement des doigts.
+    /// Les deltas suivent le contenu. Avec le défilement naturel, le contenu suit
+    /// les doigts ; sinon il va à l'opposé. On ramène tout au mouvement des doigts.
+    private func fingerDelta(_ ns: NSEvent) -> (CGFloat, CGFloat) {
         var fx = ns.scrollingDeltaX
         var fy = ns.scrollingDeltaY
         if !ns.isDirectionInvertedFromDevice {
@@ -186,6 +210,40 @@ final class GestureEngine {
             fx = -fx
             fy = -fy
         }
+        return (fx, fy)
+    }
+
+    private func followDesktop(_ ns: NSEvent) {
+        guard var d = desktopSwipe else { return }
+        let (fx, fy) = fingerDelta(ns)
+        d.dx += fx
+        d.dy += fy
+        desktopSwipe = d
+    }
+
+    /// Haut, haut, bas, bas, gauche, droite, gauche, droite : le serpent des fenêtres.
+    private func finishDesktop() {
+        guard let d = desktopSwipe else { return }
+        desktopSwipe = nil
+        let now = Date()
+        if now.timeIntervalSince(secretTime) > 1.5 { secret.removeAll() }
+        secretTime = now
+        guard let direction = SwipeDirection.from(dx: d.dx, dy: d.dy, threshold: 60),
+              [.up, .down, .left, .right].contains(direction) else {
+            secret.removeAll()
+            return
+        }
+        secret.append(direction)
+        if secret.count > GestureEngine.konami.count { secret.removeFirst(secret.count - GestureEngine.konami.count) }
+        if secret == GestureEngine.konami {
+            secret.removeAll()
+            DispatchQueue.main.async { Serpent.shared.open() }
+        }
+    }
+
+    private func accumulate(_ ns: NSEvent) {
+        guard var t = swipe else { return }
+        let (fx, fy) = fingerDelta(ns)
         t.dx += fx
         t.dy += fy
 

@@ -7,9 +7,9 @@ import AppKit
 
 enum WindowCommand: Equatable {
     case snap(Zone)
-    /// Geste vers le bas : taille d'origine si Glisse a rangé la fenêtre, sinon Dock.
-    case restoreOrMinimize
-    /// Raccourci clavier : taille d'origine seulement.
+    /// Geste vers le bas : la fenêtre va directement dans le Dock.
+    case minimize
+    /// Raccourci clavier : taille d'origine d'une fenêtre rangée par Glisse.
     case restore
     case close
     case toggleFullScreen
@@ -64,12 +64,14 @@ final class WindowActions {
             let rect = Geo.frame(for: targetZone, in: targetDisplay.visible, gap: gap, current: frame)
             return Resolution(plan: .move(rect, zone: targetZone), preview: rect, style: .snap, label: nil)
 
-        case .restoreOrMinimize, .restore:
+        case .restore:
             if let s = snapped[WindowKey(element: window.element)], Geo.close(frame, s.applied) {
                 return Resolution(plan: .restoreTo(s.original), preview: s.original, style: .snap,
                                   label: "Taille d'origine")
             }
-            if command == .restore { return nil }
+            return nil
+
+        case .minimize:
             let v = display.visible
             let w = min(260, v.width / 4)
             let h = w * 0.62

@@ -35,7 +35,7 @@ if ! xcrun swiftc -O -swift-version 5 \
      -target "$(uname -m)-apple-macos13.0" \
      -module-name Glisse \
      -framework AppKit -framework SwiftUI -framework Carbon \
-     -framework ApplicationServices -framework ServiceManagement \
+     -framework ApplicationServices -framework ServiceManagement -framework WebKit \
      "$DOSSIER"/Sources/*.swift \
      -o "$APP/Contents/MacOS/Glisse"; then
   echo ""
@@ -43,6 +43,15 @@ if ! xcrun swiftc -O -swift-version 5 \
   echo "Tu peux fermer cette fenêtre."
   exit 1
 fi
+
+# Les scènes de la pause (une page web locale, rien n'est chargé ailleurs).
+if [ -d "$DOSSIER/Ressources/Pause" ]; then
+  cp -R "$DOSSIER/Ressources/Pause" "$APP/Contents/Resources/"
+  # Les images d'origine sont déjà dans medias.js : inutile de les copier deux fois.
+  rm -rf "$APP/Contents/Resources/Pause/medias"
+fi
+# Le dossier du code source, où Glisse note ses gestes à plusieurs doigts (diagnostic-gestes.log).
+printf '%s' "$DOSSIER" > "$APP/Contents/Resources/dossier-source.txt"
 
 if [ -d "$DOSSIER/Ressources/Glisse.iconset" ]; then
   iconutil -c icns "$DOSSIER/Ressources/Glisse.iconset" -o "$APP/Contents/Resources/Glisse.icns" \

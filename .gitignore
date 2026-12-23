@@ -2,4 +2,6 @@
 # Fichiers produits à chaque construction
 construction/
 construction.log
+diagnostic-gestes.log
+node_modules/
 .DS_Store

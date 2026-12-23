@@ -34,6 +34,7 @@ final class ThreeFingerSwipes {
     static func startListening() {
         let bridge = MultitouchBridge.shared
         bridge.onFrame = { device, touches in
+            Pause.shared.handleTouches(device: device, touches: touches)
             ThreeFingerSwipes.shared.handle(device: device, touches: touches)
         }
         let count = bridge.start()
@@ -43,6 +44,16 @@ final class ThreeFingerSwipes {
     fileprivate func handle(device: UnsafeMutableRawPointer?, touches: [TouchPoint]) {
         lock.lock()
         defer { lock.unlock() }
+
+        // Pendant la pause, les doigts servent aux scènes.
+        if Pause.shared.isCapturingTouches {
+            if tracking {
+                tracking = false
+                DispatchQueue.main.async { self.finish(apply: false) }
+            }
+            waitForRelease = true
+            return
+        }
 
         let active = touches.filter { $0.isTouching }
         let n = active.count
@@ -105,7 +116,7 @@ final class ThreeFingerSwipes {
         guard AXIsProcessTrusted() else { return }
         let point = CGEvent(source: nil)?.location ?? .zero
         let candidate = TitleBar.anyWindow(at: point) ?? AXWindow.focused()
-        guard let w = candidate, w.isStandard, !w.isFullScreen, let f = w.frame else { return }
+        guard let w = candidate, w.pid != getpid(), w.isStandard, !w.isFullScreen, let f = w.frame else { return }
         window = w
         frame = f
     }

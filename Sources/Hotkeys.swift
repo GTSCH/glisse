@@ -1,7 +1,8 @@
 // Glisse : ranger les fenêtres du Mac avec des gestes sur la barre de titre.
 // Co-créé avec Claude Opus 5.5
 //
-// Raccourcis clavier globaux (Contrôle + Option + touche), pour la fenêtre active.
+// Raccourcis clavier globaux (Contrôle + Option + touche), pour la fenêtre active,
+// et Contrôle + Option + P pour la pause.
 
 import AppKit
 import Carbon
@@ -17,6 +18,8 @@ final class HotkeyManager {
     static let shared = HotkeyManager()
 
     static let modifiersLabel = "⌃⌥"
+    static let pauseLabel = "⌃⌥P"
+    private static let pauseID: UInt32 = 100
 
     static let shortcuts: [Shortcut] = [
         Shortcut(keyCode: kVK_LeftArrow, keyLabel: "←", description: "Moitié gauche", command: .snap(.left)),
@@ -63,6 +66,14 @@ final class HotkeyManager {
                 missing.append(HotkeyManager.modifiersLabel + s.keyLabel)
             }
         }
+        var pauseRef: EventHotKeyRef?
+        let pauseHotKey = EventHotKeyID(signature: OSType(0x474C_5353), id: HotkeyManager.pauseID)
+        if RegisterEventHotKey(UInt32(kVK_ANSI_P), modifiers, pauseHotKey,
+                               GetApplicationEventTarget(), 0, &pauseRef) == 0, let pauseRef = pauseRef {
+            refs.append(pauseRef)
+        } else {
+            missing.append(HotkeyManager.pauseLabel)
+        }
         unavailable = missing
         AppState.shared.unavailableShortcuts = missing
     }
@@ -73,6 +84,10 @@ final class HotkeyManager {
     }
 
     fileprivate func fire(id: UInt32) {
+        if id == HotkeyManager.pauseID {
+            Pause.shared.toggle()
+            return
+        }
         let index = Int(id) - 1
         guard index >= 0, index < HotkeyManager.shortcuts.count else { return }
         WindowActions.shared.perform(HotkeyManager.shortcuts[index].command)

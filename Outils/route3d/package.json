@@ -1,0 +1,8 @@
+{
+  "name": "glisse-route3d",
+  "private": true,
+  "type": "module",
+  "description": "La route en 3D de la pause de Glisse, regroupée avec three.js",
+  "scripts": { "construire": "node construire.mjs" },
+  "devDependencies": { "esbuild": "^0.28.2", "three": "^0.188.0" }
+}

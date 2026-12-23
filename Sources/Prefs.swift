@@ -24,6 +24,9 @@ enum Prefs {
         static let shortcuts = "raccourcis"
         static let threeFingers = "troisDoigts"
         static let dockPinch = "pincementDock"
+        static let pause = "pause"
+        static let pauseSound = "sonPause"
+        static let pauseScene = "scenePause"
         static let launchedBefore = "dejaLance"
     }
 
@@ -39,6 +42,8 @@ enum Prefs {
             Key.shortcuts: true,
             Key.threeFingers: false,
             Key.dockPinch: true,
+            Key.pause: true,
+            Key.pauseSound: true,
             Key.launchedBefore: false,
         ])
     }
@@ -68,6 +73,17 @@ enum Prefs {
     }
     static var shortcutsEnabled: Bool { d.bool(forKey: Key.shortcuts) }
     static var dockPinchEnabled: Bool { d.bool(forKey: Key.dockPinch) }
+    /// Tapoter à quatre doigts ouvre la pause.
+    static var pauseEnabled: Bool { d.bool(forKey: Key.pause) }
+    static var pauseSound: Bool {
+        get { d.bool(forKey: Key.pauseSound) }
+        set { d.set(newValue, forKey: Key.pauseSound) }
+    }
+    /// La scène de la pause où l'on était à la dernière fermeture (son nom, en lettres).
+    static var pauseScene: String {
+        get { d.string(forKey: Key.pauseScene) ?? "" }
+        set { d.set(newValue, forKey: Key.pauseScene) }
+    }
     static var threeFingerEnabled: Bool {
         get { d.bool(forKey: Key.threeFingers) }
         set { d.set(newValue, forKey: Key.threeFingers) }

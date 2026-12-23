@@ -11,6 +11,8 @@ import Foundation
 import AppKit
 
 struct TouchPoint {
+    /// Numéro du doigt, stable tant qu'il reste posé.
+    let id: Int32
     /// Position de 0 à 1, origine en bas à gauche du trackpad.
     let x: Float
     let y: Float
@@ -96,7 +98,8 @@ final class MultitouchBridge {
 }
 
 /// Fonction C appelée par MultitouchSupport. Chaque contact occupe 96 octets :
-/// l'état est à l'octet 20, la position normalisée aux octets 32 (x) et 36 (y).
+/// le numéro du doigt est à l'octet 16, l'état à l'octet 20, la position
+/// normalisée aux octets 32 (x) et 36 (y).
 private func glisseTouchCallback(_ device: UnsafeMutableRawPointer?,
                                  _ data: UnsafeMutableRawPointer?,
                                  _ count: Int32,
@@ -108,7 +111,8 @@ private func glisseTouchCallback(_ device: UnsafeMutableRawPointer?,
     if let data = data {
         for i in 0..<n {
             let base = data + i * 96
-            touches.append(TouchPoint(x: base.load(fromByteOffset: 32, as: Float.self),
+            touches.append(TouchPoint(id: base.load(fromByteOffset: 16, as: Int32.self),
+                                      x: base.load(fromByteOffset: 32, as: Float.self),
                                       y: base.load(fromByteOffset: 36, as: Float.self),
                                       state: base.load(fromByteOffset: 20, as: Int32.self)))
         }

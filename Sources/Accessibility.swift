@@ -197,13 +197,28 @@ enum TitleBar {
         for w in info {
             // Seulement les fenêtres ordinaires (couche 0), de haut en bas.
             guard let layer = (w[kCGWindowLayer as String] as? NSNumber)?.intValue, layer == 0 else { continue }
-            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value, pid != myPid else { continue }
+            guard let pid = (w[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value else { continue }
             if let alpha = (w[kCGWindowAlpha as String] as? NSNumber)?.doubleValue, alpha < 0.05 { continue }
             guard let dict = w[kCGWindowBounds as String] as? NSDictionary,
                   let bounds = CGRect(dictionaryRepresentation: dict as CFDictionary) else { continue }
-            if bounds.contains(p) { return (pid, bounds) }
+            // Une fenêtre de Glisse sous le point (réglages, jeu) : on ne touche pas à ce qui est dessous.
+            if bounds.contains(p) { return pid == myPid ? nil : (pid, bounds) }
         }
         return nil
+    }
+
+    /// Vrai quand aucune fenêtre ordinaire n'est sous le point : le bureau, le Dock ou la barre des menus.
+    static func isOverDesktop(_ p: CGPoint) -> Bool {
+        let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
+        guard let info = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]] else { return false }
+        for w in info {
+            guard let layer = (w[kCGWindowLayer as String] as? NSNumber)?.intValue, layer == 0 else { continue }
+            if let alpha = (w[kCGWindowAlpha as String] as? NSNumber)?.doubleValue, alpha < 0.05 { continue }
+            guard let dict = w[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict as CFDictionary) else { continue }
+            if bounds.contains(p) { return false }
+        }
+        return true
     }
 
     /// Renvoie la fenêtre dont la barre de titre (ou la barre d'outils) est sous le point.

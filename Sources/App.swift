@@ -131,6 +131,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let three = makeItem("Trois doigts n'importe où", #selector(toggleThreeFingers))
         three.state = Prefs.threeFingerEnabled ? .on : .off
         menu.addItem(three)
+        menu.addItem(.separator())
+        menu.addItem(makeItem("Faire une pause", #selector(openPause)))
+        let sound = makeItem("Son de la pause", #selector(togglePauseSound))
+        sound.state = Prefs.pauseSound ? .on : .off
+        menu.addItem(sound)
+        menu.addItem(.separator())
         menu.addItem(makeItem("Réglages et mode d'emploi…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
         menu.addItem(makeItem("Quitter Glisse", #selector(quit), key: "q"))
@@ -154,6 +160,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             ThreeFingerSwipes.startListening()
             if SystemGestures.threeFingerConflict { showSettings() }
         }
+    }
+
+    @objc private func openPause() {
+        // Laisser le menu se refermer avant d'ouvrir la pause.
+        DispatchQueue.main.async { Pause.shared.open() }
+    }
+
+    @objc private func togglePauseSound() {
+        Prefs.pauseSound.toggle()
+        Pause.shared.applySound()
     }
 
     @objc private func openAccessibility() {

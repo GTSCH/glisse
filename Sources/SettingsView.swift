@@ -19,6 +19,8 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.shortcuts) private var shortcuts = true
     @AppStorage(Prefs.Key.threeFingers) private var threeFingers = false
     @AppStorage(Prefs.Key.dockPinch) private var dockPinch = true
+    @AppStorage(Prefs.Key.pause) private var pause = true
+    @AppStorage(Prefs.Key.pauseSound) private var pauseSound = true
     @State private var gestureConflict = SystemGestures.threeFingerConflict
     private let refresh = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
@@ -59,7 +61,7 @@ struct SettingsView: View {
                     row("Vers la gauche ou la droite", "Moitié de l'écran")
                     row("Vers le haut", "Tout l'écran")
                     row("En diagonale", "Quart d'écran")
-                    row("Vers le bas", "Taille d'origine, sinon Dock")
+                    row("Vers le bas", "Dans le Dock")
                     row("Deux fois du même côté",
                         repeatBehavior == RepeatBehavior.cycleWidth.rawValue ? "Largeur suivante" : "Écran voisin")
                 }
@@ -68,6 +70,7 @@ struct SettingsView: View {
                     row("Écarter deux doigts", "Plein écran")
                     row("Pincer une icône du Dock", dockPinch ? "Quitter l'app" : "Option désactivée")
                     row("Trois doigts, n'importe où", threeFingers ? "Mêmes balayages" : "Option désactivée")
+                    row("Tapoter ou cliquer à quatre doigts, n'importe où", pause ? "Pause" : "Option désactivée")
                 }
             } header: {
                 Text("Mode d'emploi")
@@ -105,6 +108,23 @@ struct SettingsView: View {
                 }
             } header: {
                 Text("Trois doigts")
+            }
+
+            Section {
+                Toggle("Tapoter à quatre doigts n'importe où pour faire une pause", isOn: $pause)
+                Toggle("Son pendant la pause", isOn: $pauseSound)
+                    .onChange(of: pauseSound) { _ in
+                        Pause.shared.applySound()
+                    }
+                Text("La pause remplit l'écran avec neuf petites tâches d'autrefois et un chat à caresser, sans but, sans fin et sans difficulté, et rouvre sur la dernière scène où tu étais. Rien n'est à viser : clique n'importe où, ou glisse franchement un doigt dans n'importe quel sens. Sur la vitre, l'étang et la fourrure du chat, le doigt posé sur le trackpad touche l'endroit correspondant de l'écran. Dans le papier bulle, appuie sur une bulle jusqu'à ce qu'elle éclate, et clique sur la pompe pour en regonfler quelques-unes. Balaie franchement à deux doigts pour changer de tâche. Pour revenir au travail, tapote de nouveau à quatre doigts ou appuie sur Échap.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Ouvrir la pause") {
+                    Pause.shared.open()
+                }
+            } header: {
+                Text("Pause")
             }
 
             Section {
@@ -165,6 +185,15 @@ struct SettingsView: View {
                             Text(s.description).foregroundStyle(.secondary)
                         }
                     }
+                    HStack {
+                        Text(HotkeyManager.pauseLabel)
+                            .font(.system(.body, design: .monospaced))
+                            .foregroundStyle(state.unavailableShortcuts.contains(HotkeyManager.pauseLabel)
+                                             ? HierarchicalShapeStyle.tertiary
+                                             : HierarchicalShapeStyle.primary)
+                        Spacer()
+                        Text("Ouvrir ou fermer la pause").foregroundStyle(.secondary)
+                    }
                     if !state.unavailableShortcuts.isEmpty {
                         Text("Les raccourcis grisés sont déjà pris par une autre app, Rectangle par exemple, et ne marchent pas ici.")
                             .font(.footnote)
@@ -172,7 +201,7 @@ struct SettingsView: View {
                     }
                 }
             } header: {
-                Text("Clavier, pour la fenêtre active")
+                Text("Clavier")
             }
 
             Section {
